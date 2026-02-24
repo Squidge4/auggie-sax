@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Did Auggie Play the Sax Today?</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1a1a2e;
+      font-family: 'Georgia', serif;
+    }
+
+    .card {
+      text-align: center;
+      padding: 60px 80px;
+      background: #16213e;
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      max-width: 520px;
+      width: 90%;
+    }
+
+    .emoji {
+      font-size: 72px;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      color: #e0e0e0;
+      font-size: 2rem;
+      line-height: 1.3;
+      margin-bottom: 48px;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 24px;
+      justify-content: center;
+    }
+
+    button {
+      font-size: 1.25rem;
+      font-weight: bold;
+      padding: 16px 48px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s;
+      letter-spacing: 0.05em;
+    }
+
+    button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .yes {
+      background: #4caf50;
+      color: white;
+    }
+
+    .no {
+      background: #e53935;
+      color: white;
+    }
+
+    .result {
+      margin-top: 40px;
+      font-size: 1.5rem;
+      color: #e0e0e0;
+      min-height: 40px;
+      transition: opacity 0.3s;
+    }
+
+    .result.hidden {
+      opacity: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="emoji">🎷</div>
+    <h1>Did Auggie play the sax today?</h1>
+    <div class="buttons">
+      <button class="yes" onclick="answer('yes')">Yes</button>
+      <button class="no" onclick="answer('no')">No</button>
+    </div>
+    <div class="result hidden" id="result"></div>
+  </div>
+
+  <script>
+    function answer(choice) {
+      const result = document.getElementById('result');
+      result.classList.remove('hidden');
+      if (choice === 'yes') {
+        result.textContent = '🎉 Hell yeah, Auggie!';
+      } else {
+        result.textContent = '😔 Maybe tomorrow, Auggie.';
+      }
+    }
+  </script>
+</body>
+</html>
