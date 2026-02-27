@@ -5,11 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Did Auggie Play the Sax Today?</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       min-height: 100vh;
@@ -18,6 +14,7 @@
       justify-content: center;
       background: #1a1a2e;
       font-family: 'Georgia', serif;
+      overflow: hidden;
     }
 
     .card {
@@ -25,28 +22,28 @@
       padding: 60px 80px;
       background: #16213e;
       border-radius: 24px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
       max-width: 520px;
       width: 90%;
+      position: relative;
+      z-index: 1;
     }
 
-    .emoji {
-      font-size: 72px;
-      margin-bottom: 24px;
+    .emoji { font-size: 72px; margin-bottom: 24px; }
+    .emoji.hype  { animation: bounce 0.4s infinite alternate; }
+    .emoji.shame { animation: shake 0.4s infinite; }
+
+    @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-16px); } }
+    @keyframes shake {
+      0%   { transform: rotate(0deg); }
+      25%  { transform: rotate(-8deg); }
+      75%  { transform: rotate(8deg); }
+      100% { transform: rotate(0deg); }
     }
 
-    h1 {
-      color: #e0e0e0;
-      font-size: 2rem;
-      line-height: 1.3;
-      margin-bottom: 48px;
-    }
+    h1 { color: #e0e0e0; font-size: 2rem; line-height: 1.3; margin-bottom: 48px; }
 
-    .buttons {
-      display: flex;
-      gap: 24px;
-      justify-content: center;
-    }
+    .buttons { display: flex; gap: 24px; justify-content: center; }
 
     button {
       font-size: 1.25rem;
@@ -58,58 +55,348 @@
       transition: transform 0.1s, box-shadow 0.1s;
       letter-spacing: 0.05em;
     }
+    button:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+    button:active { transform: translateY(0); }
 
-    button:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    .yes { background: #4caf50; color: white; }
+    .no  { background: #e53935; color: white; }
+
+    .result { margin-top: 40px; font-size: 1.5rem; color: #e0e0e0; min-height: 40px; }
+    .result.hidden { opacity: 0; }
+
+    /* ── VERIFICATION MODAL ── */
+    #verify-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
     }
+    #verify-overlay.active { display: flex; }
 
-    button:active {
-      transform: translateY(0);
-    }
-
-    .yes {
-      background: #4caf50;
-      color: white;
-    }
-
-    .no {
-      background: #e53935;
-      color: white;
-    }
-
-    .result {
-      margin-top: 40px;
-      font-size: 1.5rem;
+    #verify-box {
+      background: #0f0f23;
+      border: 2px solid #ffd93d;
+      border-radius: 16px;
+      padding: 48px 56px;
+      max-width: 480px;
+      width: 90%;
+      text-align: center;
       color: #e0e0e0;
-      min-height: 40px;
-      transition: opacity 0.3s;
     }
 
-    .result.hidden {
-      opacity: 0;
+    #verify-box .v-title {
+      font-size: 0.85rem;
+      letter-spacing: 0.2em;
+      color: #ffd93d;
+      text-transform: uppercase;
+      margin-bottom: 8px;
     }
+
+    #verify-box h2 {
+      font-size: 1.5rem;
+      margin-bottom: 28px;
+      line-height: 1.4;
+    }
+
+    #verify-box .v-sub {
+      font-size: 0.9rem;
+      color: #aaa;
+      margin-bottom: 28px;
+      font-style: italic;
+    }
+
+    #verify-box input[type="text"] {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 1.1rem;
+      border-radius: 8px;
+      border: 2px solid #444;
+      background: #1a1a2e;
+      color: #e0e0e0;
+      margin-bottom: 16px;
+      text-align: center;
+      font-family: 'Georgia', serif;
+    }
+    #verify-box input[type="text"]:focus {
+      outline: none;
+      border-color: #ffd93d;
+    }
+
+    #verify-box .v-buttons { display: flex; gap: 16px; justify-content: center; margin-top: 8px; }
+
+    #verify-box .v-btn {
+      padding: 12px 36px;
+      font-size: 1rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    #verify-box .v-btn:hover { transform: translateY(-2px); }
+    #verify-box .v-btn.primary { background: #ffd93d; color: #1a1a2e; }
+    #verify-box .v-btn.danger  { background: #e53935; color: white; }
+    #verify-box .v-btn.success { background: #4caf50; color: white; }
+
+    .v-error {
+      color: #ff6b6b;
+      font-size: 0.9rem;
+      margin-top: 10px;
+      min-height: 20px;
+    }
+
+    /* impostor screen */
+    #impostor {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #e53935;
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      text-align: center;
+      color: white;
+      animation: alarmPulse 0.5s infinite alternate;
+    }
+    #impostor.active { display: flex; }
+
+    @keyframes alarmPulse {
+      from { background: #e53935; }
+      to   { background: #7f0000; }
+    }
+
+    #impostor h2 { font-size: 3rem; margin-bottom: 16px; letter-spacing: 0.1em; }
+    #impostor p  { font-size: 1.3rem; margin-bottom: 32px; }
+    #impostor button {
+      background: white;
+      color: #e53935;
+      font-weight: bold;
+      padding: 14px 40px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    /* particles */
+    .confetti-piece {
+      position: fixed; width: 10px; height: 14px; top: -20px;
+      border-radius: 2px; animation: fall linear forwards; z-index: 999;
+    }
+    @keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+
+    .raindrop {
+      position: fixed; width: 2px; border-radius: 2px; top: -60px;
+      animation: rain linear forwards; z-index: 999; opacity: 0.7;
+    }
+    @keyframes rain { to { transform: translateY(110vh); opacity: 0; } }
+
+    .flash {
+      position: fixed; inset: 0; pointer-events: none; z-index: 998;
+      animation: flashFade 0.6s ease-out forwards;
+    }
+    @keyframes flashFade { 0% { opacity: 0.5; } 100% { opacity: 0; } }
   </style>
 </head>
 <body>
+
+  <!-- Main card -->
   <div class="card">
-    <div class="emoji">🎷</div>
+    <div class="emoji" id="emoji">🎷</div>
     <h1>Did Auggie play the sax today?</h1>
     <div class="buttons">
-      <button class="yes" onclick="answer('yes')">Yes</button>
-      <button class="no" onclick="answer('no')">No</button>
+      <button class="yes" onclick="startVerify('yes')">Yes</button>
+      <button class="no"  onclick="startVerify('no')">No</button>
     </div>
     <div class="result hidden" id="result"></div>
   </div>
 
+  <!-- Verification modal -->
+  <div id="verify-overlay">
+    <div id="verify-box">
+      <div class="v-title">🔒 Auggie Verification System</div>
+      <h2 id="v-question"></h2>
+      <p class="v-sub" id="v-sub"></p>
+      <input type="text" id="v-input" placeholder="" style="display:none" />
+      <div class="v-buttons" id="v-buttons"></div>
+      <div class="v-error" id="v-error"></div>
+    </div>
+  </div>
+
+  <!-- Impostor screen -->
+  <div id="impostor">
+    <h2>🚨 IMPOSTOR DETECTED 🚨</h2>
+    <p>You are NOT Auggie.<br>This report has been filed.</p>
+    <button onclick="resetImpostor()">I confess</button>
+  </div>
+
   <script>
-    function answer(choice) {
+    let pendingChoice = null;
+    let verifyStep = 0;
+
+    const questions = [
+      {
+        q: "Only Auggie is allowed to answer this. Are you Auggie?",
+        sub: "Think carefully before answering.",
+        type: "yesno"
+      },
+      {
+        q: "What is the camper's nickname?",
+        sub: "You should know this one.",
+        type: "text",
+        answer: "wamps"
+      },
+      {
+        q: "What is YOUR nickname?",
+        sub: "(The one you definitely don't mind at all.)",
+        type: "text",
+        answer: "froggy"
+      },
+      {
+        q: "Final question. Solve:\n(-2)⁵ × (-2)⁻³ × (-2)⁻¹ × (-2)⁴ × (-2)⁻²",
+        sub: "Show your work. Just kidding. Just type the number.",
+        type: "text",
+        answer: "-8"
+      }
+    ];
+
+    function startVerify(choice) {
+      pendingChoice = choice;
+      verifyStep = 0;
+      document.getElementById('verify-overlay').classList.add('active');
+      renderStep();
+    }
+
+    function renderStep() {
+      const step = questions[verifyStep];
+      document.getElementById('v-question').textContent = step.q;
+      document.getElementById('v-sub').textContent = step.sub;
+      document.getElementById('v-error').textContent = '';
+
+      const input = document.getElementById('v-input');
+      const buttons = document.getElementById('v-buttons');
+
+      if (step.type === 'yesno') {
+        input.style.display = 'none';
+        buttons.innerHTML = `
+          <button class="v-btn success" onclick="handleYesNo(true)">Yes, I'm Auggie</button>
+          <button class="v-btn danger"  onclick="handleYesNo(false)">No</button>
+        `;
+      } else {
+        input.style.display = 'block';
+        input.value = '';
+        input.placeholder = 'Type your answer...';
+        input.focus();
+        buttons.innerHTML = `<button class="v-btn primary" onclick="handleText()">Submit</button>`;
+        input.onkeydown = (e) => { if (e.key === 'Enter') handleText(); };
+      }
+    }
+
+    function handleYesNo(isAuggie) {
+      if (!isAuggie) {
+        impostor();
+        return;
+      }
+      verifyStep++;
+      renderStep();
+    }
+
+    function handleText() {
+      const input = document.getElementById('v-input');
+      const val = input.value.trim().toLowerCase();
+      const correct = questions[verifyStep].answer.toLowerCase();
+
+      if (val !== correct) {
+        document.getElementById('v-error').textContent = '✗ Wrong. An Auggie would know this.';
+        input.value = '';
+        input.focus();
+        return;
+      }
+
+      verifyStep++;
+      if (verifyStep >= questions.length) {
+        verified();
+      } else {
+        renderStep();
+      }
+    }
+
+    function verified() {
+      document.getElementById('verify-overlay').classList.remove('active');
       const result = document.getElementById('result');
+      const emoji  = document.getElementById('emoji');
+
       result.classList.remove('hidden');
-      if (choice === 'yes') {
+      emoji.classList.remove('hype', 'shame');
+      clearEffects();
+
+      if (pendingChoice === 'yes') {
         result.textContent = '🎉 Hell yeah, Auggie!';
+        emoji.classList.add('hype');
+        flashScreen('#4caf50');
+        launchConfetti();
       } else {
         result.textContent = '😔 Maybe tomorrow, Auggie.';
+        emoji.classList.add('shame');
+        flashScreen('#e53935');
+        launchRain();
+      }
+    }
+
+    function impostor() {
+      document.getElementById('verify-overlay').classList.remove('active');
+      document.getElementById('impostor').classList.add('active');
+    }
+
+    function resetImpostor() {
+      document.getElementById('impostor').classList.remove('active');
+    }
+
+    function clearEffects() {
+      document.querySelectorAll('.confetti-piece, .raindrop, .flash').forEach(el => el.remove());
+    }
+
+    function flashScreen(color) {
+      const flash = document.createElement('div');
+      flash.className = 'flash';
+      flash.style.background = color;
+      document.body.appendChild(flash);
+      flash.addEventListener('animationend', () => flash.remove());
+    }
+
+    function launchConfetti() {
+      const colors = ['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#ff922b','#cc5de8'];
+      for (let i = 0; i < 80; i++) {
+        setTimeout(() => {
+          const piece = document.createElement('div');
+          piece.className = 'confetti-piece';
+          piece.style.left = Math.random() * 100 + 'vw';
+          piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+          piece.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+          piece.style.transform = 'rotate(' + Math.random() * 360 + 'deg)';
+          document.body.appendChild(piece);
+          piece.addEventListener('animationend', () => piece.remove());
+        }, Math.random() * 600);
+      }
+    }
+
+    function launchRain() {
+      const grays = ['#aaaaaa','#888888','#666666','#cccccc'];
+      for (let i = 0; i < 80; i++) {
+        setTimeout(() => {
+          const drop = document.createElement('div');
+          drop.className = 'raindrop';
+          drop.style.left = Math.random() * 100 + 'vw';
+          drop.style.height = (10 + Math.random() * 20) + 'px';
+          drop.style.background = grays[Math.floor(Math.random() * grays.length)];
+          drop.style.animationDuration = (0.8 + Math.random() * 0.8) + 's';
+          document.body.appendChild(drop);
+          drop.addEventListener('animationend', () => drop.remove());
+        }, Math.random() * 600);
       }
     }
   </script>
